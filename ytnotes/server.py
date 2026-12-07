@@ -104,4 +104,8 @@ def create_notes(body: NotesRequest, request: Request) -> StreamingResponse:
         stream = open_notes_stream(video_id, title, transcript)
     except YtNotesError as error:
         raise HTTPException(status_code=400, detail=str(error)) from None
-    return StreamingResponse(stream, media_type="text/plain; charset=utf-8")
+    return StreamingResponse(
+        stream,
+        media_type="text/plain; charset=utf-8",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

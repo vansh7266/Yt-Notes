@@ -751,6 +751,8 @@
 
         let rawNotes = "";
         let timerId = null;
+        let renderTimer = null;
+        let hasStreamedToken = false;
 
         function setBoxStatus(box, textEl, message, kind = "") {
             if (!message) {
@@ -773,13 +775,13 @@
 
         function startTimer() {
             const startedAt = Date.now();
+            hasStreamedToken = false;
             const tick = () => {
                 const elapsed = Math.floor((Date.now() - startedAt) / 1000);
-                showStatus(
-                    `Fetching transcript and writing notes... ${formatElapsed(elapsed)} ` +
-                    "(long videos can take a few minutes)",
-                    "working"
-                );
+                const label = hasStreamedToken
+                    ? `Writing notes live... ${formatElapsed(elapsed)}`
+                    : `Fetching transcript and thinking... ${formatElapsed(elapsed)} (long videos can take a few minutes)`;
+                showStatus(label, "working");
             };
             tick();
             timerId = setInterval(tick, 1000);
@@ -802,6 +804,14 @@
                 output.style.whiteSpace = "pre-wrap";
             }
             meta.textContent = `${wordCount(rawNotes).toLocaleString()} words`;
+        }
+
+        function scheduleRender() {
+            if (renderTimer !== null) return;
+            renderTimer = setTimeout(() => {
+                renderTimer = null;
+                render();
+            }, 100);
         }
 
         async function readError(response) {
@@ -994,10 +1004,19 @@
                 while (true) {
                     const { done, value } = await reader.read();
                     if (done) break;
-                    rawNotes += decoder.decode(value, { stream: true });
-                    resultCard.classList.add("visible");
-                    render();
+                    const chunk = decoder.decode(value, { stream: true });
+                    if (chunk) {
+                        hasStreamedToken = true;
+                        rawNotes += chunk;
+                        resultCard.classList.add("visible");
+                        scheduleRender();
+                    }
                 }
+                if (renderTimer !== null) {
+                    clearTimeout(renderTimer);
+                    renderTimer = null;
+                }
+                if (rawNotes) render();
 
                 stopTimer();
                 if (!rawNotes.trim()) throw new Error("No notes came back. Please try again.");

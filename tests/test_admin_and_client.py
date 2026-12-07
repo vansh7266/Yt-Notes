@@ -123,15 +123,14 @@ def test_admin_full_workflow_csrf_tokens_limits_reset_and_csv(
     assert lim_resp.status_code == 200
 
     # Generate notes once to record token usage
-    async def fake_generate(_client, _prompt):
-        return sarvam.GenerationResult(
-            content="# Notes\n\nStudy text.",
-            input_tokens=300,
-            output_tokens=150,
-            total_tokens=450,
-        )
+    async def fake_stream_generate(_client, _prompt, usage_out=None):
+        yield "# Notes\n\nStudy text."
+        if usage_out is not None:
+            usage_out.input_tokens = 300
+            usage_out.output_tokens = 150
+            usage_out.total_tokens = 450
 
-    monkeypatch.setattr(sarvam, "generate", fake_generate)
+    monkeypatch.setattr(sarvam, "stream_generate", fake_stream_generate)
     notes_resp = proxy_client.post(
         "/notes",
         json={

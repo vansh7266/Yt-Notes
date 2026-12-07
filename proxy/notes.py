@@ -5,9 +5,10 @@ import httpx
 
 import sarvam
 from prompts import build_user_prompt
+from sarvam import TokenUsage
 
 CHUNK_WORDS = 2_500
-_TIMEOUT = httpx.Timeout(300.0)
+_TIMEOUT = httpx.Timeout(30.0, read=300.0)
 
 
 @dataclass
@@ -31,17 +32,24 @@ def extract_headings(markdown: str) -> list[str]:
 async def stream_notes(
     title: str, transcript: str, stats: UsageStats | None = None
 ) -> AsyncIterator[str]:
-    """Yield the notes one part at a time. Raises SarvamError if a part fails."""
+    """Stream notes live token-by-token across chunks. Raises SarvamError on failure."""
     chunks = split_into_chunks(transcript)
     covered: list[str] = []
 
     async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
         for number, chunk in enumerate(chunks, start=1):
             prompt = build_user_prompt(title, chunk, number, len(chunks), covered)
-            result = await sarvam.generate(client, prompt)
+            chunk_usage = TokenUsage()
+            chunk_parts: list[str] = []
+
+            async for delta in sarvam.stream_generate(client, prompt, usage_out=chunk_usage):
+                chunk_parts.append(delta)
+                yield delta
+
             if stats is not None:
-                stats.input_tokens += result.input_tokens
-                stats.output_tokens += result.output_tokens
-                stats.total_tokens += result.total_tokens
-            covered.extend(extract_headings(result.content))
-            yield result.content + "\n\n"
+                stats.input_tokens += chunk_usage.input_tokens
+                stats.output_tokens += chunk_usage.output_tokens
+                stats.total_tokens += chunk_usage.total_tokens
+
+            covered.extend(extract_headings("".join(chunk_parts)))
+            yield "\n\n"

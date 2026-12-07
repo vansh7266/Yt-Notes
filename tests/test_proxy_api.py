@@ -155,15 +155,15 @@ def test_notes_status_checks_success_cache_limit_and_failure(
         == 422
     )
 
-    async def fake_generate(_client, _prompt):
-        return sarvam.GenerationResult(
-            content="# Notes\n\nGenerated content.",
-            input_tokens=120,
-            output_tokens=45,
-            total_tokens=165,
-        )
+    async def fake_stream_generate(_client, _prompt, usage_out=None):
+        yield "# Notes\n\n"
+        yield "Generated content."
+        if usage_out is not None:
+            usage_out.input_tokens = 120
+            usage_out.output_tokens = 45
+            usage_out.total_tokens = 165
 
-    monkeypatch.setattr(sarvam, "generate", fake_generate)
+    monkeypatch.setattr(sarvam, "stream_generate", fake_stream_generate)
 
     # First run: success, consumes 1 of daily limit 1
     r1 = client.post("/notes", json=payload, headers=headers)
@@ -187,10 +187,12 @@ def test_notes_status_checks_success_cache_limit_and_failure(
     # Raise user limit to 5 and simulate Sarvam failure -> streams warning and logs failed
     _run(set_status("active", limit=5))
 
-    async def failing_generate(_client, _prompt):
+    async def failing_stream_generate(_client, _prompt, usage_out=None):
+        if False:
+            yield ""
         raise sarvam.SarvamError("The AI credits are used up.")
 
-    monkeypatch.setattr(sarvam, "generate", failing_generate)
+    monkeypatch.setattr(sarvam, "stream_generate", failing_stream_generate)
     r4 = client.post("/notes", json=payload2, headers=headers)
     assert r4.status_code == 200
     assert "Stopped early: The AI credits are used up." in r4.text
@@ -222,14 +224,13 @@ def test_notes_status_checks_success_cache_limit_and_failure(
 
 
 def test_sarvam_token_fallback_and_neon_url_normalization() -> None:
-    res = sarvam._extract_result(
-        {"choices": [{"message": {"content": "hello world notes"}, "finish_reason": "stop"}]},
-        user_prompt="one two three four five",
+    usage = sarvam.TokenUsage()
+    sarvam._finalize_usage(
+        None, user_prompt="one two three four five", content="hello world notes", out=usage
     )
-    assert res is not None
-    assert res.input_tokens == round(5 * 1.3)
-    assert res.output_tokens == round(3 * 1.3)
-    assert res.total_tokens == res.input_tokens + res.output_tokens
+    assert usage.input_tokens == round(5 * 1.3)
+    assert usage.output_tokens == round(3 * 1.3)
+    assert usage.total_tokens == usage.input_tokens + usage.output_tokens
 
     clean_url, connect_args = db._prepare_async_url(
         "postgresql://user:pass@ep-cool-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
@@ -238,6 +239,38 @@ def test_sarvam_token_fallback_and_neon_url_normalization() -> None:
     assert "sslmode" not in clean_url
     assert "channel_binding" not in clean_url
     assert "ssl" in connect_args
+
+
+def test_sarvam_sse_stream_parsing_and_usage(monkeypatch: pytest.MonkeyPatch) -> None:
+    import httpx
+
+    monkeypatch.setenv("SARVAM_API_KEY", "test-key")
+    sse_body = (
+        'data: {"choices":[{"delta":{"reasoning_content":"secret thought"},"finish_reason":null}]}\n\n'
+        'data: {"choices":[{"delta":{"content":"# Title\\n"},"finish_reason":null}]}\n\n'
+        'data: {"choices":[{"delta":{"content":"Body text"},"finish_reason":"stop"}]}\n\n'
+        'data: {"choices":[],"usage":{"prompt_tokens":42,"completion_tokens":18,"total_tokens":60}}\n\n'
+        "data: [DONE]\n\n"
+    ).encode("utf-8")
+
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(200, content=sse_body, headers={"content-type": "text/event-stream"})
+    )
+
+    async def run_stream():
+        usage = sarvam.TokenUsage()
+        chunks: list[str] = []
+        async with httpx.AsyncClient(transport=transport) as client:
+            async for delta in sarvam.stream_generate(client, "prompt", usage_out=usage):
+                chunks.append(delta)
+        return chunks, usage
+
+    chunks, usage = _run(run_stream())
+    assert chunks == ["# Title\n", "Body text"]
+    assert "secret thought" not in "".join(chunks)
+    assert usage.input_tokens == 42
+    assert usage.output_tokens == 18
+    assert usage.total_tokens == 60
 
 
 def test_global_daily_limit_returns_503(
@@ -259,12 +292,14 @@ def test_global_daily_limit_returns_503(
 
     _run(setup_active_and_global_limit())
 
-    async def fake_generate(_client, _prompt):
-        return sarvam.GenerationResult(
-            content="# Notes\n\nOk.", input_tokens=10, output_tokens=5, total_tokens=15
-        )
+    async def fake_stream_generate(_client, _prompt, usage_out=None):
+        yield "# Notes\n\nOk."
+        if usage_out is not None:
+            usage_out.input_tokens = 10
+            usage_out.output_tokens = 5
+            usage_out.total_tokens = 15
 
-    monkeypatch.setattr(sarvam, "generate", fake_generate)
+    monkeypatch.setattr(sarvam, "stream_generate", fake_stream_generate)
 
     r1 = client.post(
         "/notes",

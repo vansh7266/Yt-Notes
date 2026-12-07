@@ -25,6 +25,7 @@ MAX_WORDS = 45_000  # roughly a 5 hour video
 MAX_CHARACTERS = 500_000
 MAX_PENDING_USERS = 200
 PLAIN_TEXT = "text/plain; charset=utf-8"
+STREAM_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
@@ -250,6 +251,7 @@ async def create_notes(
             started_at=started_at,
         ),
         media_type=PLAIN_TEXT,
+        headers=STREAM_HEADERS,
     )
 
 

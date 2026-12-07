@@ -1,5 +1,7 @@
 import asyncio
+import json
 import os
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
 import httpx
@@ -17,47 +19,13 @@ class SarvamError(Exception):
     """Sarvam could not return usable notes."""
 
 
-@dataclass(frozen=True)
-class GenerationResult:
-    """Generated Markdown text and token counts for a single chunk."""
+@dataclass
+class TokenUsage:
+    """Token counts recorded for a single Sarvam API call."""
 
-    content: str
-    input_tokens: int
-    output_tokens: int
-    total_tokens: int
-
-
-async def generate(client: httpx.AsyncClient, user_prompt: str) -> GenerationResult:
-    payload = {
-        "model": MODEL,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_prompt},
-        ],
-        "max_tokens": MAX_OUTPUT_TOKENS,
-    }
-    headers = {"api-subscription-key": os.environ["SARVAM_API_KEY"]}
-
-    for attempt in range(1, MAX_ATTEMPTS + 1):
-        try:
-            response = await client.post(API_URL, headers=headers, json=payload)
-        except httpx.HTTPError:
-            raise SarvamError("Could not reach the AI service.") from None
-        if response.status_code in RETRY_STATUSES and attempt < MAX_ATTEMPTS:
-            await asyncio.sleep(5 * attempt)
-            continue
-        if response.status_code == 402:
-            raise SarvamError("The AI credits are used up.")
-        if response.status_code >= 400:
-            raise SarvamError(f"The AI service returned an error ({response.status_code}).")
-        result = _extract_result(response.json(), user_prompt)
-        if result is not None:
-            return result
-        if attempt == MAX_ATTEMPTS:
-            raise SarvamError(
-                "The model returned no text (its token budget may have been used up while thinking)."
-            )
-    raise SarvamError("The AI service did not return a response.")
+    input_tokens: int = 0
+    output_tokens: int = 0
+    total_tokens: int = 0
 
 
 def _to_non_negative_int(value: object) -> int | None:
@@ -68,15 +36,8 @@ def _to_non_negative_int(value: object) -> int | None:
     return None
 
 
-def _extract_result(data: dict, user_prompt: str) -> GenerationResult | None:
-    choice = data["choices"][0]
-    content = (choice["message"].get("content") or "").strip()
-    if not content:
-        return None
-    if choice.get("finish_reason") == "length":
-        content += "\n\n> ⚠️ This part was cut off because it hit the length limit."
-
-    usage = data.get("usage") or {}
+def _finalize_usage(usage: dict | None, user_prompt: str, content: str, out: TokenUsage) -> None:
+    usage = usage or {}
     input_tokens = _to_non_negative_int(usage.get("prompt_tokens"))
     output_tokens = _to_non_negative_int(usage.get("completion_tokens"))
     total_tokens = _to_non_negative_int(usage.get("total_tokens"))
@@ -88,9 +49,97 @@ def _extract_result(data: dict, user_prompt: str) -> GenerationResult | None:
     if total_tokens is None:
         total_tokens = input_tokens + output_tokens
 
-    return GenerationResult(
-        content=content,
-        input_tokens=input_tokens,
-        output_tokens=output_tokens,
-        total_tokens=total_tokens,
-    )
+    out.input_tokens = input_tokens
+    out.output_tokens = output_tokens
+    out.total_tokens = total_tokens
+
+
+async def stream_generate(
+    client: httpx.AsyncClient,
+    user_prompt: str,
+    usage_out: TokenUsage | None = None,
+) -> AsyncIterator[str]:
+    """Stream notes tokens from Sarvam with medium reasoning and exact usage tracking."""
+    payload = {
+        "model": MODEL,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": user_prompt},
+        ],
+        "max_tokens": MAX_OUTPUT_TOKENS,
+        "stream": True,
+        "stream_options": {"include_usage": True},
+    }
+    headers = {"api-subscription-key": os.environ["SARVAM_API_KEY"]}
+
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        yielded_parts: list[str] = []
+        raw_usage: dict | None = None
+        cut_off = False
+
+        try:
+            async with client.stream("POST", API_URL, headers=headers, json=payload) as response:
+                if response.status_code in RETRY_STATUSES and attempt < MAX_ATTEMPTS:
+                    await response.aread()
+                    await asyncio.sleep(5 * attempt)
+                    continue
+                if response.status_code == 402:
+                    await response.aread()
+                    raise SarvamError("The AI credits are used up.")
+                if response.status_code >= 400:
+                    await response.aread()
+                    raise SarvamError(
+                        f"The AI service returned an error ({response.status_code})."
+                    )
+
+                async for line in response.aiter_lines():
+                    if not line or not line.startswith("data:"):
+                        continue
+                    data_str = line[5:].strip()
+                    if data_str == "[DONE]":
+                        break
+                    try:
+                        event = json.loads(data_str)
+                    except ValueError:
+                        continue
+
+                    if isinstance(event.get("usage"), dict):
+                        raw_usage = event["usage"]
+
+                    choices = event.get("choices") or []
+                    if not choices:
+                        continue
+                    choice = choices[0]
+                    if choice.get("finish_reason") == "length":
+                        cut_off = True
+                    delta = choice.get("delta") or {}
+                    text = delta.get("content")
+                    if text:
+                        yielded_parts.append(text)
+                        yield text
+        except httpx.HTTPError:
+            if yielded_parts:
+                raise SarvamError("Connection interrupted while streaming notes.") from None
+            if attempt < MAX_ATTEMPTS:
+                await asyncio.sleep(5 * attempt)
+                continue
+            raise SarvamError("Could not reach the AI service.") from None
+
+        full_text = "".join(yielded_parts).strip()
+        if not full_text:
+            if attempt < MAX_ATTEMPTS:
+                continue
+            raise SarvamError(
+                "The model returned no text (its token budget may have been used up while thinking)."
+            )
+
+        if cut_off:
+            notice = "\n\n> ⚠️ This part was cut off because it hit the length limit."
+            full_text += notice
+            yield notice
+
+        if usage_out is not None:
+            _finalize_usage(raw_usage, user_prompt, full_text, usage_out)
+        return
+
+    raise SarvamError("The AI service did not return a response.")
