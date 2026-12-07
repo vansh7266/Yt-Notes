@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Yt-Notes · YouTube to study notes</title>
+    <style>
+        :root {
+            --bg: #f5f6fb;
+            --surface: #ffffff;
+            --border: #e5e8f1;
+            --text: #151826;
+            --muted: #5f6880;
+            --accent: #5b5bf0;
+            --accent-strong: #4646d8;
+            --accent-soft: #ececff;
+            --error: #c0262d;
+            --error-bg: #fff1f1;
+            --ok: #188a55;
+            --radius: 18px;
+            --shadow: 0 1px 2px rgba(20, 24, 40, 0.04), 0 8px 24px rgba(20, 24, 40, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            color: var(--text);
+            background:
+                radial-gradient(900px 380px at 50% -120px, #e4e4ff 0%, rgba(228, 228, 255, 0) 70%),
+                var(--bg);
+            font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ---------- Top bar ---------- */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .topbar-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 12px 20px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+
+        .brand-mark {
+            display: grid;
+            place-items: center;
+            width: 30px;
+            height: 30px;
+            color: #fff;
+            font-size: 14px;
+            background: linear-gradient(135deg, #7c7cff, var(--accent-strong));
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(91, 91, 240, 0.35);
+        }
+
+        .pill {
+            padding: 4px 12px;
+            color: var(--muted);
+            font-size: 13px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+        }
+
+        .pill::before {
+            content: "● ";
+            color: var(--ok);
+        }
+
+        /* ---------- Layout ---------- */
+        main {
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 56px 20px 80px;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .hero h1 {
+            margin: 0 0 12px;
+            font-size: clamp(2rem, 5vw, 3rem);
+            line-height: 1.12;
+            letter-spacing: -0.03em;
+        }
+
+        .hero h1 span {
+            color: var(--accent);
+        }
+
+        .hero p {
+            max-width: 560px;
+            margin: 0 auto;
+            color: var(--muted);
+            font-size: 1.05rem;
+        }
+
+        /* ---------- Input card ---------- */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .input-card {
+            padding: 22px;
+        }
+
+        .input-card h2 {
+            margin: 0 0 4px;
+            font-size: 1.05rem;
+        }
+
+        .input-card .hint {
+            margin: 0 0 16px;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        form {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .field {
+            position: relative;
+            flex: 1 1 340px;
+        }
+
+        .field input {
+            width: 100%;
+            padding: 14px 110px 14px 16px;
+            font: inherit;
+            color: var(--text);
+            background: #fbfbfe;
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .field input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px var(--accent-soft);
+        }
+
+        .field input::placeholder {
+            color: #9aa1b5;
+        }
+
+        button {
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 12px;
+            transition: transform 0.08s, background 0.15s, box-shadow 0.15s, opacity 0.15s;
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .paste-btn {
+            position: absolute;
+            top: 7px;
+            right: 7px;
+            bottom: 7px;
+            padding: 0 14px;
+            color: var(--accent-strong);
+            font-size: 0.9rem;
+            background: var(--accent-soft);
+            border: 0;
+        }
+
+        .paste-btn:hover {
+            background: #e0e0ff;
+        }
+
+        .primary {
+            padding: 0 26px;
+            min-height: 52px;
+            color: #fff;
+            background: linear-gradient(180deg, #6d6dff, var(--accent-strong));
+            border: 0;
+            box-shadow: 0 6px 16px rgba(91, 91, 240, 0.35);
+        }
+
+        .primary:hover:not(:disabled) {
+            box-shadow: 0 8px 20px rgba(91, 91, 240, 0.45);
+        }
+
+        /* ---------- Status ---------- */
+        .status {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            margin-top: 16px;
+            padding: 12px 16px;
+            color: var(--muted);
+            font-size: 0.95rem;
+            background: #f4f5fb;
+            border-radius: 12px;
+        }
+
+        .status.visible {
+            display: flex;
+        }
+
+        .status.error {
+            color: var(--error);
+            background: var(--error-bg);
+        }
+
+        .status.done {
+            color: var(--ok);
+            background: #eefaf3;
+        }
+
+        .spinner {
+            flex: none;
+            width: 16px;
+            height: 16px;
+            border: 2.5px solid #d4d6ee;
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .status:not(.working) .spinner {
+            display: none;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ---------- Result card ---------- */
+        .result {
+            display: none;
+            margin-top: 28px;
+            overflow: hidden;
+        }
+
+        .result.visible {
+            display: block;
+        }
+
+        .result-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 12px 18px;
+            background: #fafbff;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .result-meta {
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .ghost {
+            padding: 8px 14px;
+            color: var(--text);
+            font-size: 0.9rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+        }
+
+        .ghost:hover:not(:disabled) {
+            border-color: #c9cde0;
+            background: #f8f9fe;
+        }
+
+        #output {
+            padding: 8px 28px 28px;
+            overflow-wrap: anywhere;
+        }
+
+        #output h1,
+        #output h2,
+        #output h3 {
+            line-height: 1.25;
+            letter-spacing: -0.015em;
+        }
+
+        #output h1 {
+            margin: 1.4em 0 0.5em;
+            font-size: 1.6rem;
+        }
+
+        #output h2 {
+            margin: 1.8em 0 0.5em;
+            padding-bottom: 0.3em;
+            font-size: 1.3rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        #output h3 {
+            margin: 1.4em 0 0.4em;
+            font-size: 1.1rem;
+        }
+
+        #output p,
+        #output li {
+            color: #2a2f42;
+        }
+
+        #output a {
+            color: var(--accent-strong);
+        }
+
+        #output table {
+            width: 100%;
+            margin: 14px 0;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+
+        #output th,
+        #output td {
+            padding: 9px 12px;
+            text-align: left;
+            border: 1px solid var(--border);
+        }
+
+        #output th {
+            background: #f6f7fd;
+        }
+
+        #output pre {
+            margin: 14px 0;
+            padding: 14px 16px;
+            overflow-x: auto;
+            background: #f6f7fd;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        #output code {
+            font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+            font-size: 0.9em;
+        }
+
+        #output :not(pre)>code {
+            padding: 2px 6px;
+            background: #f0f1fb;
+            border-radius: 6px;
+        }
+
+        #output blockquote {
+            margin: 14px 0;
+            padding: 8px 16px;
+            color: var(--muted);
+            background: #f7f7ff;
+            border-left: 4px solid var(--accent);
+            border-radius: 0 10px 10px 0;
+        }
+
+        footer {
+            margin-top: 40px;
+            color: var(--muted);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        @media (max-width: 560px) {
+            main {
+                padding-top: 36px;
+            }
+
+            .primary {
+                width: 100%;
+            }
+
+            #output {
+                padding: 4px 18px 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand"><span class="brand-mark">Y</span> Yt-Notes</div>
+            <span class="pill">API key stays on the server</span>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <h1>Turn any YouTube video into <span>study notes</span></h1>
+            <p>Paste a link. Get detailed, easy-to-read notes with every example, ready to copy into your own notebook.
+            </p>
+        </section>
+
+        <section class="card input-card">
+            <h2>Paste a YouTube link</h2>
+            <p class="hint">Works with normal links, youtu.be, Shorts and embed links. The video needs captions.</p>
+
+            <form id="form">
+                <div class="field">
+                    <input id="url" type="text" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off"
+                        spellcheck="false" autofocus required>
+                    <button id="paste" class="paste-btn" type="button">Paste</button>
+                </div>
+                <button id="generate" class="primary" type="submit">Generate notes</button>
+            </form>
+
+            <div id="status" class="status" role="status" aria-live="polite">
+                <span class="spinner"></span><span id="status-text"></span>
+            </div>
+        </section>
+
+        <section id="result" class="card result">
+            <div class="result-bar">
+                <span id="meta" class="result-meta"></span>
+                <div class="actions">
+                    <button id="download" class="ghost" type="button" disabled>Download .md</button>
+                    <button id="copy" class="ghost" type="button" disabled>Copy notes</button>
+                </div>
+            </div>
+            <div id="output"></div>
+        </section>
+
+        <footer>Notes are AI-generated. Check anything important against the video.</footer>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+    <script>
+        const form = document.getElementById("form");
+        const urlInput = document.getElementById("url");
+        const pasteButton = document.getElementById("paste");
+        const generateButton = document.getElementById("generate");
+        const statusBox = document.getElementById("status");
+        const statusText = document.getElementById("status-text");
+        const resultCard = document.getElementById("result");
+        const output = document.getElementById("output");
+        const meta = document.getElementById("meta");
+        const copyButton = document.getElementById("copy");
+        const downloadButton = document.getElementById("download");
+
+        let rawNotes = "";
+        let timerId = null;
+
+        function showStatus(message, kind = "") {
+            statusBox.className = `status visible ${kind}`.trim();
+            statusText.textContent = message;
+        }
+
+        function formatElapsed(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+        }
+
+        function startTimer() {
+            const startedAt = Date.now();
+            const tick = () => {
+                const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+                showStatus(
+                    `Fetching the transcript and writing notes... ${formatElapsed(elapsed)} ` +
+                    "(long videos can take a few minutes)",
+                    "working"
+                );
+            };
+            tick();
+            timerId = setInterval(tick, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerId);
+            timerId = null;
+        }
+
+        function wordCount(text) {
+            return text.trim() ? text.trim().split(/\s+/).length : 0;
+        }
+
+        function render() {
+            if (window.marked && window.DOMPurify) {
+                output.innerHTML = DOMPurify.sanitize(marked.parse(rawNotes));
+            } else {
+                output.textContent = rawNotes;
+                output.style.whiteSpace = "pre-wrap";
+            }
+            meta.textContent = `${wordCount(rawNotes).toLocaleString()} words`;
+        }
+
+        async function readError(response) {
+            try {
+                return (await response.json()).detail;
+            } catch {
+                return "Something went wrong. Please try again.";
+            }
+        }
+
+        function fileName() {
+            const heading = rawNotes.match(/^#{1,3}\s+(.+)$/m);
+            const base = (heading ? heading[1] : "notes")
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "")
+                .slice(0, 60);
+            return `${base || "notes"}.md`;
+        }
+
+        pasteButton.addEventListener("click", async () => {
+            try {
+                urlInput.value = (await navigator.clipboard.readText()).trim();
+                urlInput.focus();
+            } catch {
+                showStatus("Your browser blocked clipboard access. Paste the link with Ctrl+V instead.", "error");
+            }
+        });
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const url = urlInput.value.trim();
+            if (!url) return;
+
+            generateButton.disabled = true;
+            copyButton.disabled = true;
+            downloadButton.disabled = true;
+            rawNotes = "";
+            output.innerHTML = "";
+            resultCard.classList.remove("visible");
+            startTimer();
+
+            try {
+                const response = await fetch("/api/notes", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ url }),
+                });
+                if (!response.ok) throw new Error(await readError(response));
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    rawNotes += decoder.decode(value, { stream: true });
+                    resultCard.classList.add("visible");
+                    render();
+                }
+
+                stopTimer();
+                if (!rawNotes.trim()) throw new Error("No notes came back. Please try again.");
+                showStatus("Done. Copy the notes or download them as a Markdown file.", "done");
+                copyButton.disabled = false;
+                downloadButton.disabled = false;
+            } catch (error) {
+                stopTimer();
+                showStatus(error.message, "error");
+            } finally {
+                generateButton.disabled = false;
+            }
+        });
+
+        copyButton.addEventListener("click", async () => {
+            await navigator.clipboard.writeText(rawNotes);
+            copyButton.textContent = "Copied ✓";
+            setTimeout(() => (copyButton.textContent = "Copy notes"), 2000);
+        });
+
+        downloadButton.addEventListener("click", () => {
+            const blob = new Blob([rawNotes], { type: "text/markdown;charset=utf-8" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = fileName();
+            link.click();
+            URL.revokeObjectURL(link.href);
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ytnotes"
+version = "0.1.0"
+description = "Paste a YouTube link, get detailed study notes."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "httpx>=0.27",
+    "youtube-transcript-api>=1.0.0",
+]
+
+[project.scripts]
+ytnotes = "ytnotes.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["ytnotes*"]
+
+[tool.setuptools.package-data]
+ytnotes = ["static/*"]
