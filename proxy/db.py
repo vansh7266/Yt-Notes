@@ -59,7 +59,12 @@ def _prepare_async_url(raw_url: str) -> tuple[str, dict]:
     connect_args: dict = {}
     host = parsed.hostname or ""
     if sslmode in {"require", "verify-ca", "verify-full"} or host.endswith(".neon.tech"):
-        connect_args["ssl"] = ssl.create_default_context()
+        try:
+            import certifi
+
+            connect_args["ssl"] = ssl.create_default_context(cafile=certifi.where())
+        except ImportError:
+            connect_args["ssl"] = ssl.create_default_context()
     return clean_url, connect_args
 
 
