@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 # Set this to your Render URL after you deploy the proxy.
-DEFAULT_PROXY_URL = "https://your-proxy-name.onrender.com"
+DEFAULT_PROXY_URL = "https://yt-notes-bvf8.onrender.com"
 
 CONFIG_PATH = Path.home() / ".ytnotes" / "config.json"
 
