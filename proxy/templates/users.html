@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Users · Yt-Notes Admin{% endblock %}
+
+{% block body %}
+<section class="page-head">
+    <div>
+        <div class="kicker"><span class="sq"></span> 02 // ACCESS &amp; QUOTAS</div>
+        <h1 class="page-title">Users</h1>
+    </div>
+    <form method="get" action="/admin/users" class="inline-form">
+        <input type="text" name="q" value="{{ q }}" placeholder="Search name or email..." style="min-width:220px;">
+        <select name="status">
+            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All statuses</option>
+            <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+            <option value="paused" {% if status_filter == 'paused' %}selected{% endif %}>Paused</option>
+            <option value="blocked" {% if status_filter == 'blocked' %}selected{% endif %}>Blocked</option>
+        </select>
+        <button class="btn btn-primary" type="submit">Filter</button>
+    </form>
+</section>
+
+<div class="content">
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title"><span class="sq"></span> Registered Users ({{ rows | length }})</h2>
+            <span class="mono muted" style="font-size:11px;">CLICK A USER TO INSPECT TOKENS &amp; EDIT LIMITS</span>
+        </div>
+
+        {% if rows %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                        <th>Videos</th>
+                        <th>Total Tokens</th>
+                        <th>Last Used</th>
+                        <th>Daily Limit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user, video_count, total_tokens in rows %}
+                    <tr style="cursor:pointer;" onclick="window.location='/admin/users/{{ user.id }}'">
+                        <td>
+                            <a href="/admin/users/{{ user.id }}" style="font-weight:600;text-decoration:none;">
+                                {{ user.name }}
+                            </a>
+                        </td>
+                        <td class="mono">{{ user.email }}</td>
+                        <td><span class="badge badge-{{ user.status }}">{{ user.status }}</span></td>
+                        <td class="mono">{{ video_count | num }}</td>
+                        <td class="mono">{{ total_tokens | num }}</td>
+                        <td class="mono muted">{{ user.last_used_at | ist }}</td>
+                        <td class="mono">
+                            {% if user.daily_limit is not none %}
+                            <strong>{{ user.daily_limit }}</strong> <span class="muted">(custom)</span>
+                            {% else %}
+                            <span class="muted">Default ({{ default_daily_limit }})</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="panel-body muted mono" style="font-size:13px;">
+            No users match your filter.
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

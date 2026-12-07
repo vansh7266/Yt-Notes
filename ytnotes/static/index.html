@@ -5,22 +5,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
-    <title>Yt-Notes · YouTube to study notes</title>
+    <title>Yt-Notes · YouTube to Study Notes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #f5f6fb;
+            --bg: #eceef0;
             --surface: #ffffff;
-            --border: #e5e8f1;
-            --text: #151826;
-            --muted: #5f6880;
-            --accent: #5b5bf0;
-            --accent-strong: #4646d8;
-            --accent-soft: #ececff;
-            --error: #c0262d;
-            --error-bg: #fff1f1;
-            --ok: #188a55;
-            --radius: 18px;
-            --shadow: 0 1px 2px rgba(20, 24, 40, 0.04), 0 8px 24px rgba(20, 24, 40, 0.06);
+            --surface-alt: #f5f6f8;
+            --line: #c9ced4;
+            --line-soft: #dde1e6;
+            --ink: #141416;
+            --muted: #5c626d;
+            --accent: #ff6a13;
+            --accent-hover: #e55606;
+            --accent-soft: #fff1e8;
+            --ok: #157a49;
+            --ok-bg: #eaf8f0;
+            --warn: #b45309;
+            --warn-bg: #fef3c7;
+            --error: #b91c1c;
+            --error-bg: #fee2e2;
+            --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+            --sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         }
 
         * {
@@ -29,37 +37,40 @@
 
         body {
             margin: 0;
-            color: var(--text);
-            background:
-                radial-gradient(900px 380px at 50% -120px, #e4e4ff 0%, rgba(228, 228, 255, 0) 70%),
-                var(--bg);
-            font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            color: var(--ink);
+            background: var(--bg);
+            font: 16px/1.6 var(--sans);
             -webkit-font-smoothing: antialiased;
+        }
+
+        .frame {
+            max-width: 1080px;
+            min-height: 100vh;
+            margin: 0 auto;
+            border-left: 1px solid var(--line);
+            border-right: 1px solid var(--line);
+            display: flex;
+            flex-direction: column;
         }
 
         /* ---------- Top bar ---------- */
         .topbar {
             position: sticky;
             top: 0;
-            z-index: 10;
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(10px);
-            border-bottom: 1px solid var(--border);
+            z-index: 20;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: stretch;
+            background: var(--surface);
+            border-bottom: 1px solid var(--line);
         }
 
-        .topbar-inner {
+        .brand-cell {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            max-width: 980px;
-            margin: 0 auto;
-            padding: 12px 20px;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
+            gap: 12px;
+            padding: 13px 20px;
+            border-right: 1px solid var(--line);
             font-weight: 700;
             letter-spacing: -0.01em;
         }
@@ -70,43 +81,136 @@
             width: 30px;
             height: 30px;
             color: #fff;
-            font-size: 14px;
-            background: linear-gradient(135deg, #7c7cff, var(--accent-strong));
-            border-radius: 10px;
-            box-shadow: 0 4px 10px rgba(91, 91, 240, 0.35);
-        }
-
-        .pill {
-            padding: 4px 12px;
-            color: var(--muted);
+            font-family: var(--mono);
             font-size: 13px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 999px;
+            font-weight: 600;
+            background: var(--accent);
+            clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
         }
 
-        .pill::before {
-            content: "● ";
-            color: var(--ok);
+        .version-tag {
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 500;
         }
 
-        /* ---------- Layout ---------- */
-        main {
-            max-width: 980px;
-            margin: 0 auto;
-            padding: 56px 20px 80px;
+        .meta-cell {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 18px;
+            font-family: var(--mono);
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
         }
 
+        .status-dot {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            background: var(--ok);
+            display: inline-block;
+        }
+
+        .quota-pill {
+            display: none;
+            padding: 4px 10px;
+            background: var(--surface-alt);
+            border: 1px solid var(--line);
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        .quota-pill.visible {
+            display: inline-block;
+        }
+
+        .update-cell {
+            display: none;
+            align-items: center;
+            padding: 8px 14px;
+            border-left: 1px solid var(--line);
+        }
+
+        .update-cell.visible {
+            display: flex;
+        }
+
+        /* ---------- Update Banner ---------- */
+        .update-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 12px 20px;
+            background: var(--accent-soft);
+            border-bottom: 1px solid var(--accent);
+            font-size: 14px;
+        }
+
+        .update-banner.visible {
+            display: flex;
+        }
+
+        .update-banner strong {
+            font-family: var(--mono);
+            font-size: 12.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--accent-hover);
+        }
+
+        /* ---------- Hero ---------- */
         .hero {
-            text-align: center;
-            margin-bottom: 32px;
+            position: relative;
+            padding: 40px 24px 34px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--line);
+            background-image:
+                linear-gradient(to right, rgba(201, 206, 212, 0.35) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(201, 206, 212, 0.35) 1px, transparent 1px);
+            background-size: 96px 96px;
+        }
+
+        .hero-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--mono);
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--muted);
+            margin-bottom: 12px;
+            background: var(--surface);
+            padding: 4px 10px;
+            border: 1px solid var(--line);
+        }
+
+        .sq {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            background: var(--accent);
         }
 
         .hero h1 {
-            margin: 0 0 12px;
-            font-size: clamp(2rem, 5vw, 3rem);
-            line-height: 1.12;
+            margin: 0 0 10px;
+            font-size: clamp(2rem, 5vw, 3.1rem);
+            line-height: 1.08;
             letter-spacing: -0.03em;
+            text-transform: uppercase;
         }
 
         .hero h1 span {
@@ -114,39 +218,74 @@
         }
 
         .hero p {
-            max-width: 560px;
-            margin: 0 auto;
+            max-width: 600px;
+            margin: 0;
             color: var(--muted);
-            font-size: 1.05rem;
+            font-size: 1.02rem;
         }
 
-        /* ---------- Input card ---------- */
-        .card {
+        /* ---------- Panels & Forms ---------- */
+        main {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            flex: 1;
+        }
+
+        .panel {
             background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            box-shadow: var(--shadow);
+            border: 1px solid var(--line);
         }
 
-        .input-card {
+        .panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 13px 18px;
+            background: var(--surface-alt);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .panel-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            font-family: var(--mono);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .panel-body {
             padding: 22px;
         }
 
-        .input-card h2 {
-            margin: 0 0 4px;
-            font-size: 1.05rem;
-        }
-
-        .input-card .hint {
+        .hint {
             margin: 0 0 16px;
             color: var(--muted);
-            font-size: 0.9rem;
+            font-size: 0.94rem;
         }
 
-        form {
+        .hidden {
+            display: none !important;
+        }
+
+        .row-form {
             display: flex;
             gap: 10px;
             flex-wrap: wrap;
+        }
+
+        .stack-form {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-width: 480px;
         }
 
         .field {
@@ -154,71 +293,106 @@
             flex: 1 1 340px;
         }
 
-        .field input {
+        label.field-label {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label.field-label span {
+            font-family: var(--mono);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+        }
+
+        input[type="text"],
+        input[type="email"] {
             width: 100%;
-            padding: 14px 110px 14px 16px;
+            padding: 13px 14px;
             font: inherit;
-            color: var(--text);
-            background: #fbfbfe;
-            border: 1.5px solid var(--border);
-            border-radius: 14px;
+            color: var(--ink);
+            background: var(--surface-alt);
+            border: 1px solid var(--line);
             outline: none;
-            transition: border-color 0.15s, box-shadow 0.15s;
+            transition: border-color 0.12s, background 0.12s;
         }
 
-        .field input:focus {
+        .field input {
+            padding-right: 98px;
+        }
+
+        input:focus {
             border-color: var(--accent);
-            box-shadow: 0 0 0 4px var(--accent-soft);
+            background: var(--surface);
         }
 
-        .field input::placeholder {
-            color: #9aa1b5;
+        input::placeholder {
+            color: #939aa6;
         }
 
         button {
-            font: inherit;
+            font-family: var(--mono);
+            font-size: 12px;
             font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
             cursor: pointer;
-            border-radius: 12px;
-            transition: transform 0.08s, background 0.15s, box-shadow 0.15s, opacity 0.15s;
-        }
-
-        button:active {
-            transform: translateY(1px);
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--ink);
+            transition: background 0.12s, border-color 0.12s, opacity 0.12s;
         }
 
         button:disabled {
-            opacity: 0.6;
+            opacity: 0.55;
             cursor: not-allowed;
         }
 
         .paste-btn {
             position: absolute;
-            top: 7px;
-            right: 7px;
-            bottom: 7px;
+            top: 6px;
+            right: 6px;
+            bottom: 6px;
             padding: 0 14px;
-            color: var(--accent-strong);
-            font-size: 0.9rem;
-            background: var(--accent-soft);
-            border: 0;
+            background: var(--surface);
+            border: 1px solid var(--line);
         }
 
-        .paste-btn:hover {
-            background: #e0e0ff;
+        .paste-btn:hover:not(:disabled) {
+            border-color: var(--ink);
         }
 
         .primary {
-            padding: 0 26px;
-            min-height: 52px;
+            padding: 14px 24px;
             color: #fff;
-            background: linear-gradient(180deg, #6d6dff, var(--accent-strong));
-            border: 0;
-            box-shadow: 0 6px 16px rgba(91, 91, 240, 0.35);
+            background: var(--accent);
+            border: 1px solid var(--accent);
+            clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
         }
 
         .primary:hover:not(:disabled) {
-            box-shadow: 0 8px 20px rgba(91, 91, 240, 0.45);
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .ghost {
+            padding: 8px 14px;
+        }
+
+        .ghost:hover:not(:disabled) {
+            border-color: var(--ink);
+            background: var(--surface-alt);
+        }
+
+        .privacy-note {
+            padding: 10px 12px;
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--muted);
+            background: var(--surface-alt);
+            border-left: 3px solid var(--accent);
         }
 
         /* ---------- Status ---------- */
@@ -227,11 +401,12 @@
             align-items: center;
             gap: 10px;
             margin-top: 16px;
-            padding: 12px 16px;
+            padding: 12px 14px;
             color: var(--muted);
-            font-size: 0.95rem;
-            background: #f4f5fb;
-            border-radius: 12px;
+            font-family: var(--mono);
+            font-size: 12.5px;
+            background: var(--surface-alt);
+            border: 1px solid var(--line);
         }
 
         .status.visible {
@@ -241,18 +416,26 @@
         .status.error {
             color: var(--error);
             background: var(--error-bg);
+            border-color: #f2a7a7;
         }
 
         .status.done {
             color: var(--ok);
-            background: #eefaf3;
+            background: var(--ok-bg);
+            border-color: #9dd8b8;
+        }
+
+        .status.warn {
+            color: var(--warn);
+            background: var(--warn-bg);
+            border-color: #f3cc7a;
         }
 
         .spinner {
             flex: none;
-            width: 16px;
-            height: 16px;
-            border: 2.5px solid #d4d6ee;
+            width: 15px;
+            height: 15px;
+            border: 2px solid #d4d7de;
             border-top-color: var(--accent);
             border-radius: 50%;
             animation: spin 0.8s linear infinite;
@@ -268,11 +451,9 @@
             }
         }
 
-        /* ---------- Result card ---------- */
+        /* ---------- Result Output ---------- */
         .result {
             display: none;
-            margin-top: 28px;
-            overflow: hidden;
         }
 
         .result.visible {
@@ -286,13 +467,16 @@
             gap: 12px;
             flex-wrap: wrap;
             padding: 12px 18px;
-            background: #fafbff;
-            border-bottom: 1px solid var(--border);
+            background: var(--surface-alt);
+            border-bottom: 1px solid var(--line);
         }
 
         .result-meta {
+            font-family: var(--mono);
+            font-size: 12px;
             color: var(--muted);
-            font-size: 0.88rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
 
         .actions {
@@ -300,177 +484,274 @@
             gap: 8px;
         }
 
-        .ghost {
-            padding: 8px 14px;
-            color: var(--text);
-            font-size: 0.9rem;
-            background: var(--surface);
-            border: 1px solid var(--border);
-        }
-
-        .ghost:hover:not(:disabled) {
-            border-color: #c9cde0;
-            background: #f8f9fe;
-        }
-
         #output {
-            padding: 8px 28px 28px;
+            padding: 14px 28px 30px;
             overflow-wrap: anywhere;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         }
 
         #output h1,
         #output h2,
         #output h3 {
+            font-family: var(--sans);
             line-height: 1.25;
             letter-spacing: -0.015em;
         }
 
         #output h1 {
-            margin: 1.4em 0 0.5em;
+            margin: 1.2em 0 0.5em;
             font-size: 1.6rem;
         }
 
         #output h2 {
-            margin: 1.8em 0 0.5em;
+            margin: 1.7em 0 0.5em;
             padding-bottom: 0.3em;
-            font-size: 1.3rem;
-            border-bottom: 1px solid var(--border);
+            font-size: 1.28rem;
+            border-bottom: 1px solid var(--line-soft);
         }
 
         #output h3 {
-            margin: 1.4em 0 0.4em;
-            font-size: 1.1rem;
+            margin: 1.3em 0 0.4em;
+            font-size: 1.08rem;
         }
 
         #output p,
         #output li {
-            color: #2a2f42;
+            color: #242933;
         }
 
         #output a {
-            color: var(--accent-strong);
+            color: var(--accent-hover);
         }
 
         #output table {
             width: 100%;
             margin: 14px 0;
             border-collapse: collapse;
-            font-size: 0.95rem;
+            font-size: 0.94rem;
         }
 
         #output th,
         #output td {
             padding: 9px 12px;
             text-align: left;
-            border: 1px solid var(--border);
+            border: 1px solid var(--line);
         }
 
         #output th {
-            background: #f6f7fd;
+            background: var(--surface-alt);
         }
 
         #output pre {
             margin: 14px 0;
             padding: 14px 16px;
             overflow-x: auto;
-            background: #f6f7fd;
-            border: 1px solid var(--border);
-            border-radius: 12px;
+            background: var(--surface-alt);
+            border: 1px solid var(--line);
         }
 
         #output code {
-            font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
-            font-size: 0.9em;
+            font-family: var(--mono);
+            font-size: 0.88em;
         }
 
         #output :not(pre)>code {
             padding: 2px 6px;
-            background: #f0f1fb;
-            border-radius: 6px;
+            background: var(--surface-alt);
+            border: 1px solid var(--line-soft);
         }
 
         #output blockquote {
             margin: 14px 0;
             padding: 8px 16px;
             color: var(--muted);
-            background: #f7f7ff;
+            background: var(--accent-soft);
             border-left: 4px solid var(--accent);
-            border-radius: 0 10px 10px 0;
         }
 
         footer {
-            margin-top: 40px;
+            padding: 16px 24px;
+            border-top: 1px solid var(--line);
+            background: var(--surface);
             color: var(--muted);
-            font-size: 0.85rem;
+            font-family: var(--mono);
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
             text-align: center;
         }
 
-        @media (max-width: 560px) {
-            main {
-                padding-top: 36px;
+        @media (max-width: 680px) {
+            .topbar {
+                grid-template-columns: 1fr;
             }
-
+            .brand-cell,
+            .update-cell {
+                border-right: 0;
+                border-left: 0;
+                border-bottom: 1px solid var(--line);
+            }
+            .meta-cell {
+                border-bottom: 1px solid var(--line);
+            }
+            main {
+                padding: 16px;
+            }
             .primary {
                 width: 100%;
             }
-
             #output {
-                padding: 4px 18px 22px;
+                padding: 8px 18px 22px;
             }
         }
     </style>
 </head>
 
 <body>
-    <header class="topbar">
-        <div class="topbar-inner">
-            <div class="brand"><span class="brand-mark">Y</span> Yt-Notes</div>
-            <span class="pill">API key stays on the server</span>
+    <div class="frame">
+        <header class="topbar">
+            <div class="brand-cell">
+                <span class="brand-mark">YT</span>
+                <span>YT-NOTES <span id="version-tag" class="version-tag"></span></span>
+            </div>
+            <div class="meta-cell">
+                <span class="status-dot">API key stays on server</span>
+                <span id="quota-pill" class="quota-pill"></span>
+            </div>
+            <div id="update-cell" class="update-cell">
+                <button id="top-update-btn" class="primary" style="padding:8px 14px;" type="button">Update</button>
+            </div>
+        </header>
+
+        <div id="update-banner" class="update-banner">
+            <div>
+                <strong id="update-title">New version available</strong>
+                <span id="update-desc" class="muted" style="margin-left:8px;"></span>
+            </div>
+            <button id="banner-update-btn" class="primary" style="padding:8px 16px;" type="button">Update Now</button>
         </div>
-    </header>
 
-    <main>
         <section class="hero">
+            <div class="hero-kicker"><span class="sq"></span> YOUTUBE TRANSCRIPT → STUDY NOTES</div>
             <h1>Turn any YouTube video into <span>study notes</span></h1>
-            <p>Paste a link. Get detailed, easy-to-read notes with every example, ready to copy into your own notebook.
-            </p>
+            <p>Paste a video link. Get detailed, structured Markdown notes with every example, ready to copy into your notebook.</p>
         </section>
 
-        <section class="card input-card">
-            <h2>Paste a YouTube link</h2>
-            <p class="hint">Works with normal links, youtu.be, Shorts and embed links. The video needs captions.</p>
-
-            <form id="form">
-                <div class="field">
-                    <input id="url" type="text" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off"
-                        spellcheck="false" autofocus required>
-                    <button id="paste" class="paste-btn" type="button">Paste</button>
+        <main>
+            <!-- 1. Registration view -->
+            <section id="register-card" class="panel hidden">
+                <div class="panel-head">
+                    <h2 class="panel-title"><span class="sq"></span> 01 // Register for Access</h2>
                 </div>
-                <button id="generate" class="primary" type="submit">Generate notes</button>
-            </form>
-
-            <div id="status" class="status" role="status" aria-live="polite">
-                <span class="spinner"></span><span id="status-text"></span>
-            </div>
-        </section>
-
-        <section id="result" class="card result">
-            <div class="result-bar">
-                <span id="meta" class="result-meta"></span>
-                <div class="actions">
-                    <button id="download" class="ghost" type="button" disabled>Download .md</button>
-                    <button id="copy" class="ghost" type="button" disabled>Copy notes</button>
+                <div class="panel-body">
+                    <p class="hint">Request an invite token to start generating notes. You only need to do this once.</p>
+                    <form id="register-form" class="stack-form">
+                        <label class="field-label">
+                            <span>Your Name</span>
+                            <input id="reg-name" type="text" minlength="2" maxlength="60" placeholder="Alice" required>
+                        </label>
+                        <label class="field-label">
+                            <span>Email Address</span>
+                            <input id="reg-email" type="email" maxlength="254" placeholder="alice@example.com" required>
+                        </label>
+                        <div class="privacy-note">
+                            Your name, email and usage are logged by the owner.
+                        </div>
+                        <div>
+                            <button id="register-btn" class="primary" type="submit">Request Access</button>
+                        </div>
+                    </form>
+                    <div id="reg-status" class="status" role="status" aria-live="polite">
+                        <span class="spinner"></span><span id="reg-status-text"></span>
+                    </div>
                 </div>
-            </div>
-            <div id="output"></div>
-        </section>
+            </section>
 
-        <footer>Notes are AI-generated. Check anything important against the video.</footer>
-    </main>
+            <!-- 2. Pending / Paused / Blocked view -->
+            <section id="state-card" class="panel hidden">
+                <div class="panel-head">
+                    <h2 class="panel-title"><span class="sq"></span> 01 // Account Status</h2>
+                    <button id="refresh-status" class="ghost" type="button">Refresh Status</button>
+                </div>
+                <div class="panel-body">
+                    <p id="state-message" style="margin-top:0;font-size:1.05rem;font-weight:500;"></p>
+                    <p id="state-sub" class="hint" style="margin-bottom:0;"></p>
+                    <div id="state-status" class="status" role="status" aria-live="polite">
+                        <span class="spinner"></span><span id="state-status-text"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Main notes generator view -->
+            <section id="notes-card" class="panel hidden">
+                <div class="panel-head">
+                    <h2 class="panel-title"><span class="sq"></span> 01 // Paste YouTube Link</h2>
+                    <span id="quota-line" class="mono" style="font-family:var(--mono);font-size:12px;color:var(--muted);"></span>
+                </div>
+                <div class="panel-body">
+                    <p class="hint">Works with standard links, youtu.be, Shorts, and embed links. The video needs captions.</p>
+
+                    <form id="form" class="row-form">
+                        <div class="field">
+                            <input id="url" type="text" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off"
+                                spellcheck="false" autofocus required>
+                            <button id="paste" class="paste-btn" type="button">Paste</button>
+                        </div>
+                        <button id="generate" class="primary" type="submit">Generate Notes</button>
+                    </form>
+
+                    <div id="status" class="status" role="status" aria-live="polite">
+                        <span class="spinner"></span><span id="status-text"></span>
+                    </div>
+                </div>
+            </section>
+
+            <section id="result" class="panel result">
+                <div class="result-bar">
+                    <span id="meta" class="result-meta"></span>
+                    <div class="actions">
+                        <button id="download" class="ghost" type="button" disabled>Download .md</button>
+                        <button id="copy" class="ghost" type="button" disabled>Copy Notes</button>
+                    </div>
+                </div>
+                <div id="output"></div>
+            </section>
+        </main>
+
+        <footer>Notes are AI-generated. Verify important technical details against the video.</footer>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
     <script>
+        const registerCard = document.getElementById("register-card");
+        const stateCard = document.getElementById("state-card");
+        const notesCard = document.getElementById("notes-card");
+
+        const registerForm = document.getElementById("register-form");
+        const regName = document.getElementById("reg-name");
+        const regEmail = document.getElementById("reg-email");
+        const registerBtn = document.getElementById("register-btn");
+        const regStatus = document.getElementById("reg-status");
+        const regStatusText = document.getElementById("reg-status-text");
+
+        const refreshStatusBtn = document.getElementById("refresh-status");
+        const stateMessage = document.getElementById("state-message");
+        const stateSub = document.getElementById("state-sub");
+        const stateStatus = document.getElementById("state-status");
+        const stateStatusText = document.getElementById("state-status-text");
+
+        const quotaPill = document.getElementById("quota-pill");
+        const quotaLine = document.getElementById("quota-line");
+
+        const versionTag = document.getElementById("version-tag");
+        const updateCell = document.getElementById("update-cell");
+        const topUpdateBtn = document.getElementById("top-update-btn");
+        const updateBanner = document.getElementById("update-banner");
+        const updateTitle = document.getElementById("update-title");
+        const updateDesc = document.getElementById("update-desc");
+        const bannerUpdateBtn = document.getElementById("banner-update-btn");
+
         const form = document.getElementById("form");
         const urlInput = document.getElementById("url");
         const pasteButton = document.getElementById("paste");
@@ -486,9 +767,18 @@
         let rawNotes = "";
         let timerId = null;
 
+        function setBoxStatus(box, textEl, message, kind = "") {
+            if (!message) {
+                box.className = "status";
+                textEl.textContent = "";
+                return;
+            }
+            box.className = `status visible ${kind}`.trim();
+            textEl.textContent = message;
+        }
+
         function showStatus(message, kind = "") {
-            statusBox.className = `status visible ${kind}`.trim();
-            statusText.textContent = message;
+            setBoxStatus(statusBox, statusText, message, kind);
         }
 
         function formatElapsed(seconds) {
@@ -501,7 +791,7 @@
             const tick = () => {
                 const elapsed = Math.floor((Date.now() - startedAt) / 1000);
                 showStatus(
-                    `Fetching the transcript and writing notes... ${formatElapsed(elapsed)} ` +
+                    `Fetching transcript and writing notes... ${formatElapsed(elapsed)} ` +
                     "(long videos can take a few minutes)",
                     "working"
                 );
@@ -531,7 +821,8 @@
 
         async function readError(response) {
             try {
-                return (await response.json()).detail;
+                const data = await response.json();
+                return data.detail || "Something went wrong. Please try again.";
             } catch {
                 return "Something went wrong. Please try again.";
             }
@@ -546,6 +837,142 @@
                 .slice(0, 60);
             return `${base || "notes"}.md`;
         }
+
+        function showView(viewName) {
+            registerCard.classList.toggle("hidden", viewName !== "register");
+            stateCard.classList.toggle("hidden", viewName !== "state");
+            notesCard.classList.toggle("hidden", viewName !== "notes");
+        }
+
+        async function loadStatus() {
+            try {
+                const response = await fetch("/api/status");
+                if (!response.ok) {
+                    const msg = await readError(response);
+                    showView("state");
+                    stateMessage.textContent = "Could not verify your access right now.";
+                    stateSub.textContent = "Check that the notes server is awake and retry.";
+                    setBoxStatus(stateStatus, stateStatusText, msg, "error");
+                    quotaPill.classList.remove("visible");
+                    return;
+                }
+                const data = await response.json();
+                setBoxStatus(stateStatus, stateStatusText, "");
+
+                if (!data.registered) {
+                    quotaPill.classList.remove("visible");
+                    showView("register");
+                    return;
+                }
+
+                if (data.status === "pending") {
+                    quotaPill.classList.remove("visible");
+                    showView("state");
+                    stateMessage.textContent = "Waiting for the owner's approval. Try again later.";
+                    stateSub.textContent = `Registered as ${data.name}. Click Refresh Status once approved.`;
+                    return;
+                }
+
+                if (data.status === "paused") {
+                    quotaPill.classList.remove("visible");
+                    showView("state");
+                    stateMessage.textContent = "Your access is paused.";
+                    stateSub.textContent = "Contact the owner if you think this is a mistake.";
+                    return;
+                }
+
+                if (data.status === "blocked") {
+                    quotaPill.classList.remove("visible");
+                    showView("state");
+                    stateMessage.textContent = "Your access has been blocked.";
+                    stateSub.textContent = "Contact the owner if you think this is a mistake.";
+                    return;
+                }
+
+                const quotaText = `${data.used_today} of ${data.daily_limit} videos used today`;
+                quotaPill.textContent = `${data.used_today} / ${data.daily_limit} today`;
+                quotaPill.classList.add("visible");
+                quotaLine.textContent = `${data.name} · ${quotaText}`;
+                showView("notes");
+            } catch {
+                showView("state");
+                stateMessage.textContent = "Could not check account status.";
+                stateSub.textContent = "Make sure ytnotes is running and try again.";
+            }
+        }
+
+        async function checkVersion() {
+            try {
+                const resp = await fetch("/api/version");
+                if (!resp.ok) return;
+                const data = await resp.json();
+                versionTag.textContent = `v${data.current_version}`;
+                if (data.update_available) {
+                    topUpdateBtn.textContent = `Update v${data.latest_version}`;
+                    updateTitle.textContent = `Version ${data.latest_version} available`;
+                    updateDesc.textContent = `You are on v${data.current_version}. Click Update Now to install the latest release.`;
+                    updateCell.classList.add("visible");
+                    updateBanner.classList.add("visible");
+                }
+            } catch {
+                // Version check is non-critical.
+            }
+        }
+
+        async function runUpdate() {
+            topUpdateBtn.disabled = true;
+            bannerUpdateBtn.disabled = true;
+            bannerUpdateBtn.textContent = "Updating...";
+            topUpdateBtn.textContent = "Updating...";
+            try {
+                const resp = await fetch("/api/update", { method: "POST" });
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.detail || "Update failed.");
+                updateTitle.textContent = "Update installed";
+                updateDesc.textContent = data.message;
+                bannerUpdateBtn.textContent = "Updated ✓";
+                topUpdateBtn.textContent = "Restart Needed";
+            } catch (err) {
+                updateTitle.textContent = "Update error";
+                updateDesc.textContent = err.message;
+                bannerUpdateBtn.disabled = false;
+                topUpdateBtn.disabled = false;
+                bannerUpdateBtn.textContent = "Retry Update";
+                topUpdateBtn.textContent = "Retry Update";
+            }
+        }
+
+        topUpdateBtn.addEventListener("click", runUpdate);
+        bannerUpdateBtn.addEventListener("click", runUpdate);
+
+        registerForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            registerBtn.disabled = true;
+            setBoxStatus(regStatus, regStatusText, "Registering...", "working");
+            try {
+                const resp = await fetch("/api/register", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        name: regName.value.trim(),
+                        email: regEmail.value.trim(),
+                    }),
+                });
+                if (!resp.ok) throw new Error(await readError(resp));
+                setBoxStatus(regStatus, regStatusText, "");
+                await loadStatus();
+            } catch (err) {
+                setBoxStatus(regStatus, regStatusText, err.message, "error");
+            } finally {
+                registerBtn.disabled = false;
+            }
+        });
+
+        refreshStatusBtn.addEventListener("click", async () => {
+            refreshStatusBtn.disabled = true;
+            await loadStatus();
+            refreshStatusBtn.disabled = false;
+        });
 
         pasteButton.addEventListener("click", async () => {
             try {
@@ -592,6 +1019,7 @@
                 showStatus("Done. Copy the notes or download them as a Markdown file.", "done");
                 copyButton.disabled = false;
                 downloadButton.disabled = false;
+                await loadStatus();
             } catch (error) {
                 stopTimer();
                 showStatus(error.message, "error");
@@ -603,7 +1031,7 @@
         copyButton.addEventListener("click", async () => {
             await navigator.clipboard.writeText(rawNotes);
             copyButton.textContent = "Copied ✓";
-            setTimeout(() => (copyButton.textContent = "Copy notes"), 2000);
+            setTimeout(() => (copyButton.textContent = "Copy Notes"), 2000);
         });
 
         downloadButton.addEventListener("click", () => {
@@ -614,6 +1042,9 @@
             link.click();
             URL.revokeObjectURL(link.href);
         });
+
+        loadStatus();
+        checkVersion();
     </script>
 </body>
 

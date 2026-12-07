@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Settings · Yt-Notes Admin{% endblock %}
+
+{% block body %}
+<section class="page-head">
+    <div>
+        <div class="kicker"><span class="sq"></span> 04 // RUNTIME CONFIGURATION</div>
+        <h1 class="page-title">Settings</h1>
+    </div>
+    <div class="mono muted" style="font-size:12px;">CHANGES APPLY IMMEDIATELY WITH NO REDEPLOY</div>
+</section>
+
+<div class="content">
+    {% if flash %}
+    <div class="alert alert-ok">
+        <strong>{{ flash.message }}</strong>
+    </div>
+    {% endif %}
+
+    <section class="panel" style="max-width:680px;">
+        <div class="panel-head">
+            <h2 class="panel-title"><span class="sq"></span> Global Limits &amp; Onboarding</h2>
+        </div>
+        <div class="panel-body">
+            <form method="post" action="/admin/settings" style="display:flex;flex-direction:column;gap:18px;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <label style="display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--line);background:var(--surface-alt);cursor:pointer;">
+                    <input type="checkbox" name="auto_approve" {% if settings.auto_approve %}checked{% endif %} style="margin-top:4px;width:16px;height:16px;accent-color:var(--accent);">
+                    <span>
+                        <strong style="display:block;">Auto-approve new registrations</strong>
+                        <span class="muted" style="font-size:13px;">
+                            When enabled, new users become active right away with the "New-user daily limit" instead of waiting in Pending.
+                        </span>
+                    </span>
+                </label>
+
+                <label style="display:flex;flex-direction:column;gap:6px;">
+                    <span class="mono" style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);">
+                        Default Daily Limit (Per User)
+                    </span>
+                    <input type="number" name="default_daily_limit" min="0" max="100000" value="{{ settings.default_daily_limit }}" required>
+                    <span class="muted" style="font-size:12.5px;">Used for approved users who do not have a custom limit set on their profile.</span>
+                </label>
+
+                <label style="display:flex;flex-direction:column;gap:6px;">
+                    <span class="mono" style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);">
+                        New-User Daily Limit (When Auto-Approve Is On)
+                    </span>
+                    <input type="number" name="new_user_daily_limit" min="0" max="100000" value="{{ settings.new_user_daily_limit }}" required>
+                    <span class="muted" style="font-size:12.5px;">Initial custom daily limit assigned automatically when Auto-approve is enabled.</span>
+                </label>
+
+                <label style="display:flex;flex-direction:column;gap:6px;">
+                    <span class="mono" style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);">
+                        Global Daily Limit (All Users Combined)
+                    </span>
+                    <input type="number" name="global_daily_limit" min="0" max="100000" value="{{ settings.global_daily_limit }}" required>
+                    <span class="muted" style="font-size:12.5px;">Hard daily cap across every user (Asia/Kolkata midnight reset) to protect your Sarvam balance.</span>
+                </label>
+
+                <div>
+                    <button class="btn btn-primary" type="submit">Save Settings</button>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}

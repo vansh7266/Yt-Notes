@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}{{ user.name }} · Yt-Notes Admin{% endblock %}
+
+{% block body %}
+<section class="page-head">
+    <div>
+        <div class="kicker"><span class="sq"></span> 03 // USER PROFILE &amp; TOKEN TELEMETRY</div>
+        <h1 class="page-title">{{ user.name }} <span class="badge badge-{{ user.status }}" style="vertical-align:middle;">{{ user.status }}</span></h1>
+        <div class="mono muted" style="font-size:13px;margin-top:4px;">{{ user.email }}</div>
+    </div>
+    <div class="inline-form">
+        <a class="btn" href="/admin/users">← All Users</a>
+        <a class="btn" href="/admin/export.csv?user_id={{ user.id }}">Export User CSV</a>
+    </div>
+</section>
+
+<div class="content">
+    {% if flash %}
+    <div class="alert {% if flash.kind == 'token' %}alert-token{% else %}alert-ok{% endif %}">
+        <div>
+            <strong>{{ flash.message }}</strong>
+            {% if flash.new_token %}
+            <div style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <code id="new-token-value" class="mono" style="background:#fff;padding:6px 10px;border:1px solid var(--accent);font-size:13px;">{{ flash.new_token }}</code>
+                <button class="btn btn-sm" type="button" onclick="navigator.clipboard.writeText(document.getElementById('new-token-value').textContent);this.textContent='COPIED';">Copy Token</button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <section class="stat-grid">
+        <div class="stat-cell">
+            <div class="stat-label">Used Today / Limit</div>
+            <div class="stat-val">{{ used_today | num }} / {{ effective_limit | num }}</div>
+            <div class="stat-sub">
+                {% if user.daily_limit is not none %}Custom limit{% else %}Default limit ({{ settings.default_daily_limit }}){% endif %}
+            </div>
+        </div>
+        <div class="stat-cell">
+            <div class="stat-label">Videos (Success / Failed)</div>
+            <div class="stat-val">{{ totals.success_count | num }} / {{ totals.failed_count | num }}</div>
+            <div class="stat-sub">{{ totals.cached_count | num }} cached hits</div>
+        </div>
+        <div class="stat-cell">
+            <div class="stat-label">Input Tokens</div>
+            <div class="stat-val">{{ totals.input_tokens | num }}</div>
+        </div>
+        <div class="stat-cell">
+            <div class="stat-label">Output Tokens</div>
+            <div class="stat-val">{{ totals.output_tokens | num }}</div>
+        </div>
+        <div class="stat-cell">
+            <div class="stat-label">Total Tokens</div>
+            <div class="stat-val" style="color:var(--accent-hover);">{{ totals.total_tokens | num }}</div>
+            <div class="stat-sub">Avg {{ totals.avg_tokens | num }} / uncached video</div>
+        </div>
+    </section>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));gap:20px;">
+        <section class="panel">
+            <div class="panel-head">
+                <h2 class="panel-title"><span class="sq"></span> Account Metadata</h2>
+            </div>
+            <div class="panel-body">
+                <table>
+                    <tbody>
+                        <tr>
+                            <th style="width:140px;">Created</th>
+                            <td class="mono">{{ user.created_at | ist }}</td>
+                        </tr>
+                        <tr>
+                            <th>First Used</th>
+                            <td class="mono">{{ totals.first_used_at | ist }}</td>
+                        </tr>
+                        <tr>
+                            <th>Last Used</th>
+                            <td class="mono">{{ user.last_used_at | ist }}</td>
+                        </tr>
+                        <tr>
+                            <th>Status</th>
+                            <td><span class="badge badge-{{ user.status }}">{{ user.status }}</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2 class="panel-title"><span class="sq"></span> Access &amp; Rate Limit Controls</h2>
+            </div>
+            <div class="panel-body" style="display:flex;flex-direction:column;gap:16px;">
+                <div>
+                    <div class="stat-label">Status Controls (Takes Effect Immediately)</div>
+                    <div class="inline-form">
+                        {% if user.status == 'pending' %}
+                        <form method="post" action="/admin/users/{{ user.id }}/status" style="margin:0;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="status" value="active">
+                            <button class="btn btn-ok" type="submit">Approve</button>
+                        </form>
+                        {% endif %}
+
+                        {% if user.status == 'active' %}
+                        <form method="post" action="/admin/users/{{ user.id }}/status" style="margin:0;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="status" value="paused">
+                            <button class="btn btn-warn" type="submit">Pause Access</button>
+                        </form>
+                        {% endif %}
+
+                        {% if user.status in ['paused', 'blocked'] %}
+                        <form method="post" action="/admin/users/{{ user.id }}/status" style="margin:0;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="status" value="active">
+                            <button class="btn btn-ok" type="submit">Resume Access</button>
+                        </form>
+                        {% endif %}
+
+                        {% if user.status != 'blocked' %}
+                        <form method="post" action="/admin/users/{{ user.id }}/status" style="margin:0;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="status" value="blocked">
+                            <button class="btn btn-danger" type="submit">Block</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="stat-label">Per-User Daily Video Limit (Blank = Default {{ settings.default_daily_limit }})</div>
+                    <form method="post" action="/admin/users/{{ user.id }}/limit" class="inline-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="number" name="daily_limit" min="0" max="100000" value="{{ user.daily_limit if user.daily_limit is not none else '' }}" placeholder="Default ({{ settings.default_daily_limit }})" style="width:160px;">
+                        <button class="btn btn-primary" type="submit">Save Limit</button>
+                    </form>
+                </div>
+
+                <div style="border-top:1px solid var(--line-soft);padding-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+                    <form method="post" action="/admin/users/{{ user.id }}/reset-token" style="margin:0;" onsubmit="return confirm('Generate a new token? Their old token will stop working immediately.');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button class="btn" type="submit">Reset Token</button>
+                    </form>
+                    <form method="post" action="/admin/users/{{ user.id }}/delete" style="margin:0;" onsubmit="return confirm('Permanently delete {{ user.name }} and all their usage history?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button class="btn btn-danger" type="submit">Delete User</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title"><span class="sq"></span> Usage History ({{ totals.total_runs | num }})</h2>
+            <span class="mono muted" style="font-size:11px;">PAGE {{ page }} OF {{ total_pages }}</span>
+        </div>
+
+        {% if logs %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date &amp; Time (IST)</th>
+                        <th>Video</th>
+                        <th>Words</th>
+                        <th>Input</th>
+                        <th>Output</th>
+                        <th>Total Tokens</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td class="mono muted" style="white-space:nowrap;">{{ log.created_at | ist }}</td>
+                        <td>
+                            {% if log.video_id %}
+                            <a href="https://www.youtube.com/watch?v={{ log.video_id }}" target="_blank" rel="noopener">
+                                {{ log.video_title or log.video_id }}
+                            </a>
+                            {% else %}
+                            {{ log.video_title or "Untitled" }}
+                            {% endif %}
+                            {% if log.error_message %}
+                            <div class="mono muted" style="font-size:11px;margin-top:2px;">{{ log.error_message }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="mono">{{ log.word_count | num }}</td>
+                        <td class="mono">{{ log.input_tokens | num }}</td>
+                        <td class="mono">{{ log.output_tokens | num }}</td>
+                        <td class="mono"><strong>{{ log.total_tokens | num }}</strong></td>
+                        <td class="mono muted">{{ log.duration_ms | duration }}</td>
+                        <td>
+                            <span class="badge badge-{{ log.status }}">{{ log.status }}</span>
+                            {% if log.cached %}
+                            <span class="badge badge-cached">cached</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if total_pages > 1 %}
+        <div class="panel-body" style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);">
+            {% if page > 1 %}
+            <a class="btn btn-sm" href="/admin/users/{{ user.id }}?page={{ page - 1 }}">← Previous</a>
+            {% else %}
+            <span></span>
+            {% endif %}
+            <span class="mono muted" style="font-size:12px;">Page {{ page }} / {{ total_pages }}</span>
+            {% if page < total_pages %}
+            <a class="btn btn-sm" href="/admin/users/{{ user.id }}?page={{ page + 1 }}">Next →</a>
+            {% else %}
+            <span></span>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="panel-body muted mono" style="font-size:13px;">
+            This user has not generated any notes yet.
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

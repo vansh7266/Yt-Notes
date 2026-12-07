@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Overview · Yt-Notes Admin{% endblock %}
+
+{% block body %}
+<section class="page-head">
+    <div>
+        <div class="kicker"><span class="sq"></span> 01 // SYSTEM TELEMETRY</div>
+        <h1 class="page-title">Overview</h1>
+    </div>
+    <div class="mono muted" style="font-size:12px;">
+        DAILY QUOTA WINDOW: ASIA/KOLKATA · GLOBAL CAP {{ stats.global_daily_limit | num }}/DAY
+    </div>
+</section>
+
+<div class="content">
+    <section class="stat-grid">
+        <div class="stat-cell">
+            <div class="stat-label">Total Users</div>
+            <div class="stat-val">{{ stats.total_users | num }}</div>
+        </div>
+        <div class="stat-cell">
+            <div class="stat-label">Pending Approvals</div>
+            <div class="stat-val" style="color:{% if stats.pending_count %}var(--accent){% else %}var(--ink){% endif %};">
+                {{ stats.pending_count | num }}
+            </div>
+        </div>
+        <div class="stat-cell">
+            <div class="stat-label">Videos Today</div>
+            <div class="stat-val">{{ stats.videos_today | num }}</div>
+            <div class="stat-sub">+{{ stats.cached_today | num }} cached</div>
+        </div>
+        <div class="stat-cell">
+            <div class="stat-label">Tokens Today</div>
+            <div class="stat-val">{{ stats.tokens_today | num }}</div>
+        </div>
+        <div class="stat-cell">
+            <div class="stat-label">Failed Today</div>
+            <div class="stat-val" style="color:{% if stats.failed_today %}var(--danger){% else %}var(--ink){% endif %};">
+                {{ stats.failed_today | num }}
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title"><span class="sq"></span> Pending Approvals ({{ pending_users | length }})</h2>
+            <a class="btn btn-sm" href="/admin/users?status=pending">View All Pending</a>
+        </div>
+        {% if pending_users %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Requested</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in pending_users %}
+                    <tr>
+                        <td><a href="/admin/users/{{ u.id }}" style="font-weight:600;">{{ u.name }}</a></td>
+                        <td class="mono">{{ u.email }}</td>
+                        <td class="mono muted">{{ u.created_at | ist }}</td>
+                        <td>
+                            <div class="inline-form">
+                                <form method="post" action="/admin/users/{{ u.id }}/status" style="margin:0;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="status" value="active">
+                                    <input type="hidden" name="next_url" value="/admin">
+                                    <button class="btn btn-sm btn-ok" type="submit">Approve</button>
+                                </form>
+                                <form method="post" action="/admin/users/{{ u.id }}/status" style="margin:0;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="status" value="blocked">
+                                    <input type="hidden" name="next_url" value="/admin">
+                                    <button class="btn btn-sm btn-danger" type="submit">Block</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="panel-body muted mono" style="font-size:13px;">
+            No pending user registrations right now.
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title"><span class="sq"></span> Recent Usage (Latest 20)</h2>
+            <a class="btn btn-sm" href="/admin/export.csv">Download CSV</a>
+        </div>
+        {% if recent_rows %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Time (IST)</th>
+                        <th>User</th>
+                        <th>Video</th>
+                        <th>Words</th>
+                        <th>Tokens</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log, uname, uemail in recent_rows %}
+                    <tr>
+                        <td class="mono muted" style="white-space:nowrap;">{{ log.created_at | ist }}</td>
+                        <td>
+                            <a href="/admin/users/{{ log.user_id }}" style="font-weight:600;text-decoration:none;">{{ uname }}</a>
+                            <div class="mono muted" style="font-size:11px;">{{ uemail }}</div>
+                        </td>
+                        <td>
+                            {% if log.video_id %}
+                            <a href="https://www.youtube.com/watch?v={{ log.video_id }}" target="_blank" rel="noopener">
+                                {{ log.video_title or log.video_id }}
+                            </a>
+                            {% else %}
+                            {{ log.video_title or "Untitled" }}
+                            {% endif %}
+                        </td>
+                        <td class="mono">{{ log.word_count | num }}</td>
+                        <td class="mono">{{ log.total_tokens | num }}</td>
+                        <td class="mono muted">{{ log.duration_ms | duration }}</td>
+                        <td>
+                            <span class="badge badge-{{ log.status }}">{{ log.status }}</span>
+                            {% if log.cached %}
+                            <span class="badge badge-cached">cached</span>
+                            {% endif %}
+                            {% if log.error_message %}
+                            <div class="mono muted" style="font-size:11px;margin-top:3px;">{{ log.error_message }}</div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="panel-body muted mono" style="font-size:13px;">
+            No usage logs recorded yet.
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

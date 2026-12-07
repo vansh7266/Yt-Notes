@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Admin Login · Yt-Notes{% endblock %}
+
+{% block shell %}
+<div style="display:grid;place-items:center;min-height:100vh;padding:24px;">
+    <section class="panel" style="width:100%;max-width:420px;">
+        <div class="panel-head">
+            <h1 class="panel-title"><span class="sq"></span> YT-NOTES // ADMIN ACCESS</h1>
+        </div>
+        <div class="panel-body">
+            <p class="muted" style="margin-top:0;font-size:14px;">
+                Private owner console. Enter the admin password to manage users, rate limits, and token usage.
+            </p>
+
+            {% if error %}
+            <div class="alert alert-error" style="margin-bottom:16px;">
+                <span>{{ error }}</span>
+            </div>
+            {% endif %}
+
+            <form method="post" action="/admin/login" style="display:flex;flex-direction:column;gap:14px;">
+                <label style="display:flex;flex-direction:column;gap:6px;">
+                    <span class="mono" style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);">
+                        Admin Password
+                    </span>
+                    <input type="password" name="password" autofocus required autocomplete="current-password">
+                </label>
+                <button class="btn btn-primary" type="submit" {% if rate_limited %}disabled{% endif %}>
+                    Enter Console
+                </button>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}
